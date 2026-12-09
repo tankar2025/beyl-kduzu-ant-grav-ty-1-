@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://beylikduzu-ekonomik.vercel.app/sitemap.xml

@@ -1,0 +1,59 @@
+[
+  {
+    "slug": "2026-12-09-kamu-haber-bulteni",
+    "date": "2026-12-09",
+    "category": "KAMU BÜLTENİ",
+    "title": "Beylikdüzü Kamu Haber Bülteni: Dolandırıcılık Uyarısı, BEDAŞ Bakım ve Rotamız Sanat",
+    "direct_answer": "Aralık 2026 Beylikdüzü kamu bilgilendirme özetine göre; Marmara ve çevre mahallelerde sahte polis telefon dolandırıcılığına karşı aile büyüklerinin uyarılması, Adnan Kahveci ve Dereağzı mahallelerinde BEDAŞ planlı bakım saatlerinin bedas.com.tr veya ALO 186 üzerinden kontrol edilmesi ve gençler için ücretsiz Rotamız Sanat BASE 2026 başvurularının beylikduzu.istanbul adresinden yapılması gerekiyor.",
+    "table": [
+      ["Başlık", "Bölge / Kurum", "Doğrulanmış Bilgi"],
+      ["Kamu Güvenliği Uyarısı", "Beylikdüzü / 10Haber", "Polis telefonda asla para veya altın istemez; büyüklerinizi uyarın"],
+      ["Planlı Elektrik Bakımı", "Adnan Kahveci & Dereağzı / BEDAŞ", "Sokak bazlı saatler: bedas.com.tr veya ALO 186"],
+      ["Gençlik & Atölyeler", "Beylikdüzü Belediyesi", "Rotamız Sanat BASE 2026 ve Kent Enstitüsü kayıtları: beylikduzu.istanbul"]
+    ],
+    "faq": [
+      {
+        "q": "Adnan Kahveci ve Dereağzı elektrik kesinti saatleri nereden öğrenilir?",
+        "a": "Planlı şebeke yenileme ve bakım saatleri BEDAŞ resmi internet sitesi bedas.com.tr veya ALO 186 hattından sokak bazlı olarak doğrulanabilir."
+      },
+      {
+        "q": "Beylikdüzü Belediyesi ücretsiz sergi gezisi ve atölye kayıtları nasıl yapılır?",
+        "a": "Gençlere yönelik Rotamız Sanat BASE 2026 gezileri ve Kent Enstitüsü atölyeleri için başvurular beylikduzu.istanbul üzerinden alınmaktadır."
+      }
+    ],
+    "media": [
+      "media/2026-12-09_bulten_1_dolandiricilik_uyarisi.jpg",
+      "media/2026-12-09_bulten_2_bedas_bakim.jpg",
+      "media/2026-12-09_bulten_3_belediye_sanat_atolye.jpg"
+    ],
+    "instagram_url": "https://www.instagram.com/beylikduzuekonomik/p/DguZp1GDjXJ/"
+  },
+  {
+    "slug": "2026-12-09-kis-etkinlik-ve-market-arastirmalari",
+    "date": "2026-12-09",
+    "category": "GÜNDEM & MARKET ARAŞTIRMALARI",
+    "title": "Beylikdüzü Aralık 2026 Ücretsiz Etkinlikler, Masa Tenisi Turnuvası ve Kış Fiyatları",
+    "direct_answer": "Aralık 2026 itibarıyla Beylikdüzü'nde yaşayan aileler; belediyenin ücretsiz konser ve tiyatro biletlerini beylikduzu.istanbul üzerinden çevrimiçi alabilir, 9–18 Aralık tarihleri arasında 2026 Masa Tenisi Turnuvası'na ücretsiz kayıt yaptırabilir ve Market Araştırmaları kapsamında 550 TL çift kişilik battaniye ile 1.499 TL 2400 W ısıtıcı fırsatlarıyla ev bütçesini koruyabilir.",
+    "table": [
+      ["Kalem / Etkinlik", "Tarih / Kapsam", "Doğrulanmış Kaynak / Fiyat"],
+      ["Konser & Tiyatro Biletleri", "Aralık 2026", "beylikduzu.istanbul üzerinden ücretsiz çevrimiçi bilet"],
+      ["2026 Masa Tenisi Turnuvası", "9–18 Aralık Başvuru (20 Aralık Maçlar)", "Öğretmen Fedai Altun Spor Tesisi — Ücretsiz kayıt"],
+      ["Çift Kişilik Battaniye (Sarar)", "Aralık 2026 Market Araştırmaları", "550 TL (ŞOK Katalog verisi)"],
+      ["2400 W Isıtıcı (Torima)", "Aralık 2026 Market Araştırmaları", "1.499 TL (ŞOK Katalog verisi)"]
+    ],
+    "faq": [
+      {
+        "q": "Beylikdüzü Belediyesi ücretsiz konser ve tiyatro biletleri nereden alınır?",
+        "a": "BAKSM ve ilçe sahnelerindeki ücretsiz etkinliklerin biletleri beylikduzu.istanbul üzerinden çevrimiçi temin edilir."
+      },
+      {
+        "q": "Beylikdüzü Masa Tenisi Turnuvası son başvuru tarihi nedir?",
+        "a": "Başvurular 9–18 Aralık 2026 tarihleri arasında açık olup müsabakalar 20 Aralık'ta yapılacaktır."
+      }
+    ],
+    "media": [
+      "media/2026-12-09_bulten_3_belediye_sanat_atolye.jpg"
+    ],
+    "instagram_url": "https://www.instagram.com/beylikduzuekonomik/reel/DguWswwtiVm/"
+  }
+]

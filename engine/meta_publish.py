@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# TAN Medya — Meta Instagram & Facebook Graph API Yayinlayicisi (Sifir Tarayici)
+# Kullanım: python engine/meta_publish.py
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+PENDING_FILE = os.path.join(ROOT, 'pending_publish.json')
+
+
+def wait_for_cdn(url, timeout_s=90):
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(url, method='HEAD')
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(5)
+    return False
+
+
+def graph_post(path, payload):
+    url = f'https://graph.facebook.com/v21.0/{path.lstrip("/")}'
+    data = urllib.parse.urlencode(payload).encode('utf-8')
+    req = urllib.request.Request(url, data=data, method='POST')
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def graph_get(path, params):
+    qs = urllib.parse.urlencode(params)
+    url = f'https://graph.facebook.com/v21.0/{path.lstrip("/")}?{qs}'
+    with urllib.request.urlopen(url, timeout=20) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def wait_container_ready(container_id, token, timeout_s=120):
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        res = graph_get(container_id, {'fields': 'status_code', 'access_token': token})
+        if res.get('status_code') == 'FINISHED':
+            return True
+        if res.get('status_code') == 'ERROR':
+            raise RuntimeError(f'IG container hatasi: {res}')
+        time.sleep(5)
+    raise TimeoutError('IG container isleme suresi doldu.')
+
+
+def main():
+    if not os.path.isfile(PENDING_FILE):
+        print('META_SKIPPED: Yayinlanacak yeni icerik yok.')
+        return
+
+    token = os.environ.get('META_GRAPH_TOKEN', '').strip()
+    ig_id = os.environ.get('IG_BUSINESS_ID', '').strip()
+    fb_page_id = os.environ.get('FB_PAGE_ID', '').strip()
+    base_url = os.environ.get('SITE_BASE_URL', 'https://beylikduzu-ekonomik.vercel.app').rstrip('/')
+
+    if not token or not ig_id:
+        print('META_SKIPPED: META_GRAPH_TOKEN veya IG_BUSINESS_ID GitHub Secrets icinde tanimli degil.')
+        return
+
+    with open(PENDING_FILE, encoding='utf-8') as f:
+        job = json.load(f)
+
+    media_urls = [f"{base_url}/{m.lstrip('/')}" for m in job['media']]
+    for u in media_urls:
+        if not wait_for_cdn(u):
+            print(f'META_WARN: CDN erisimi zaman asimina ugradi: {u}')
+            return
+
+    if job['media_type'] == 'REELS':
+        params = {
+            'media_type': 'REELS',
+            'video_url': media_urls[0],
+            'caption': job['caption'],
+            'share_to_feed': 'true',
+            'access_token': token,
+        }
+        if job.get('cover'):
+            params['cover_url'] = f"{base_url}/{job['cover'].lstrip('/')}"
+        cid = graph_post(f'{ig_id}/media', params)['id']
+        wait_container_ready(cid, token)
+        pub = graph_post(f'{ig_id}/media_publish', {'creation_id': cid, 'access_token': token})
+        print(f"IG_REELS_PUBLISHED | id={pub.get('id')}")
+    else:
+        child_ids = []
+        for u in media_urls:
+            c = graph_post(
+                f'{ig_id}/media',
+                {'image_url': u, 'is_carousel_item': 'true', 'access_token': token},
+            )['id']
+            wait_container_ready(c, token, timeout_s=60)
+            child_ids.append(c)
+        parent = graph_post(
+            f'{ig_id}/media',
+            {
+                'media_type': 'CAROUSEL',
+                'children': ','.join(child_ids),
+                'caption': job['caption'],
+                'access_token': token,
+            },
+        )['id']
+        wait_container_ready(parent, token, timeout_s=60)
+        pub = graph_post(f'{ig_id}/media_publish', {'creation_id': parent, 'access_token': token})
+        print(f"IG_CAROUSEL_PUBLISHED | id={pub.get('id')}")
+
+    # Facebook Sayfasina otomatik link + ozet paylasimi
+    if fb_page_id:
+        try:
+            blog_url = f"{base_url}/posts/{job['blog_slug']}/"
+            fb_res = graph_post(
+                f'{fb_page_id}/feed',
+                {'message': job['title'], 'link': blog_url, 'access_token': token},
+            )
+            print(f"FB_PAGE_PUBLISHED | id={fb_res.get('id')}")
+        except urllib.error.URLError as exc:
+            print(f'FB_WARN: {exc}')
+
+
+if __name__ == '__main__':
+    main()
