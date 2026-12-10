@@ -1,15 +1,67 @@
 [
   {
+    "slug": "2026-12-10-beylikduzu-gundem-bulteni",
+    "date": "2026-12-10",
+    "category": "BÜLTEN",
+    "title": "Beylikdüzü Gündemi: Kamu, Altyapı ve Yerel Gelişmeler",
+    "direct_answer": "Beylikdüzü'nde vatandaşların günlük yaşamını yakından ilgilendiren kamu hizmetleri, yerel belediye çalışmaları ve altyapı projeleri güncellenmeye devam ediyor. Beylikdüzü Ekonomik olarak, ilçemiz sınırları içerisindeki resmi kurum duyurularını, belediye hizmetlerini ve kamusal gelişmeleri sizler için derledik. İlçe sakinleri bu duyuruları takip ederek güncel hizmetlere kolayca ulaşabilir.",
+    "table": [
+      [
+        "Hizmet Türü",
+        "Kurum",
+        "Detay"
+      ],
+      [
+        "Belediye Hizmetleri",
+        "Beylikdüzü Belediyesi",
+        "Yerel projeler ve duyurular"
+      ],
+      [
+        "Kamu Duyuruları",
+        "Resmi Kurumlar",
+        "İlçe genelindeki kamusal gelişmeler"
+      ]
+    ],
+    "faq": [
+      {
+        "q": "Beylikdüzü bülteninde hangi konular yer alıyor?",
+        "a": "Bültende yalnızca Beylikdüzü sınırları içerisindeki kamu, belediye ve altyapı haberleri yer almaktadır."
+      }
+    ],
+    "media": [
+      "media/2026-12-10_0331_bulten_1.jpg",
+      "media/2026-12-10_0331_bulten_2.jpg",
+      "media/2026-12-10_0331_bulten_3.jpg"
+    ],
+    "instagram_url": ""
+  },
+  {
     "slug": "2026-12-09-kamu-haber-bulteni",
     "date": "2026-12-09",
     "category": "KAMU BÜLTENİ",
     "title": "Beylikdüzü Kamu Haber Bülteni: Dolandırıcılık Uyarısı, BEDAŞ Bakım ve Rotamız Sanat",
     "direct_answer": "Aralık 2026 Beylikdüzü kamu bilgilendirme özetine göre; Marmara ve çevre mahallelerde sahte polis telefon dolandırıcılığına karşı aile büyüklerinin uyarılması, Adnan Kahveci ve Dereağzı mahallelerinde BEDAŞ planlı bakım saatlerinin bedas.com.tr veya ALO 186 üzerinden kontrol edilmesi ve gençler için ücretsiz Rotamız Sanat BASE 2026 başvurularının beylikduzu.istanbul adresinden yapılması gerekiyor.",
     "table": [
-      ["Başlık", "Bölge / Kurum", "Doğrulanmış Bilgi"],
-      ["Kamu Güvenliği Uyarısı", "Beylikdüzü / 10Haber", "Polis telefonda asla para veya altın istemez; büyüklerinizi uyarın"],
-      ["Planlı Elektrik Bakımı", "Adnan Kahveci & Dereağzı / BEDAŞ", "Sokak bazlı saatler: bedas.com.tr veya ALO 186"],
-      ["Gençlik & Atölyeler", "Beylikdüzü Belediyesi", "Rotamız Sanat BASE 2026 ve Kent Enstitüsü kayıtları: beylikduzu.istanbul"]
+      [
+        "Başlık",
+        "Bölge / Kurum",
+        "Doğrulanmış Bilgi"
+      ],
+      [
+        "Kamu Güvenliği Uyarısı",
+        "Beylikdüzü / 10Haber",
+        "Polis telefonda asla para veya altın istemez; büyüklerinizi uyarın"
+      ],
+      [
+        "Planlı Elektrik Bakımı",
+        "Adnan Kahveci & Dereağzı / BEDAŞ",
+        "Sokak bazlı saatler: bedas.com.tr veya ALO 186"
+      ],
+      [
+        "Gençlik & Atölyeler",
+        "Beylikdüzü Belediyesi",
+        "Rotamız Sanat BASE 2026 ve Kent Enstitüsü kayıtları: beylikduzu.istanbul"
+      ]
     ],
     "faq": [
       {
@@ -35,11 +87,31 @@
     "title": "Beylikdüzü Aralık 2026 Ücretsiz Etkinlikler, Masa Tenisi Turnuvası ve Kış Fiyatları",
     "direct_answer": "Aralık 2026 itibarıyla Beylikdüzü'nde yaşayan aileler; belediyenin ücretsiz konser ve tiyatro biletlerini beylikduzu.istanbul üzerinden çevrimiçi alabilir, 9–18 Aralık tarihleri arasında 2026 Masa Tenisi Turnuvası'na ücretsiz kayıt yaptırabilir ve Market Araştırmaları kapsamında 550 TL çift kişilik battaniye ile 1.499 TL 2400 W ısıtıcı fırsatlarıyla ev bütçesini koruyabilir.",
     "table": [
-      ["Kalem / Etkinlik", "Tarih / Kapsam", "Doğrulanmış Kaynak / Fiyat"],
-      ["Konser & Tiyatro Biletleri", "Aralık 2026", "beylikduzu.istanbul üzerinden ücretsiz çevrimiçi bilet"],
-      ["2026 Masa Tenisi Turnuvası", "9–18 Aralık Başvuru (20 Aralık Maçlar)", "Öğretmen Fedai Altun Spor Tesisi — Ücretsiz kayıt"],
-      ["Çift Kişilik Battaniye (Sarar)", "Aralık 2026 Market Araştırmaları", "550 TL (ŞOK Katalog verisi)"],
-      ["2400 W Isıtıcı (Torima)", "Aralık 2026 Market Araştırmaları", "1.499 TL (ŞOK Katalog verisi)"]
+      [
+        "Kalem / Etkinlik",
+        "Tarih / Kapsam",
+        "Doğrulanmış Kaynak / Fiyat"
+      ],
+      [
+        "Konser & Tiyatro Biletleri",
+        "Aralık 2026",
+        "beylikduzu.istanbul üzerinden ücretsiz çevrimiçi bilet"
+      ],
+      [
+        "2026 Masa Tenisi Turnuvası",
+        "9–18 Aralık Başvuru (20 Aralık Maçlar)",
+        "Öğretmen Fedai Altun Spor Tesisi — Ücretsiz kayıt"
+      ],
+      [
+        "Çift Kişilik Battaniye (Sarar)",
+        "Aralık 2026 Market Araştırmaları",
+        "550 TL (ŞOK Katalog verisi)"
+      ],
+      [
+        "2400 W Isıtıcı (Torima)",
+        "Aralık 2026 Market Araştırmaları",
+        "1.499 TL (ŞOK Katalog verisi)"
+      ]
     ],
     "faq": [
       {
