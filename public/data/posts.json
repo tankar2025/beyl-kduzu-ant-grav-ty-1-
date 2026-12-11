@@ -1,5 +1,45 @@
 [
   {
+    "slug": "2026-12-12-beylikduzu-guncel-kamu-ve-altyapi-bulteni",
+    "date": "2026-12-12",
+    "category": "BÜLTEN",
+    "title": "Beylikdüzü'nde Güncel Kamu, Altyapı ve Güvenlik Gündemi",
+    "direct_answer": "Beylikdüzü'nde ilçe sakinlerini yakından ilgilendiren kamu, altyapı ve belediye hizmetleri konusundaki en güncel gelişmeler derlendi. İlçe genelinde yürütülen resmi çalışmalar, resmi kurum duyuruları ve belediye hizmetlerine dair merak edilen tüm detaylar bu bültende yer alıyor. Beylikdüzü halkı için hazırlanan bu bilgilendirme bülteni ile ilçedeki güncel gelişmeleri takip edebilirsiniz.",
+    "table": [
+      [
+        "Hizmet Alanı",
+        "Kurum",
+        "Durum"
+      ],
+      [
+        "Kamu Duyuruları",
+        "Beylikdüzü Kaymakamlığı",
+        "Güncel"
+      ],
+      [
+        "Belediye Hizmetleri",
+        "Beylikdüzü Belediyesi",
+        "Aktif"
+      ]
+    ],
+    "faq": [
+      {
+        "q": "Beylikdüzü bülteninde hangi konular yer alıyor?",
+        "a": "Bültende yalnızca Beylikdüzü sınırları içerisindeki kamu, altyapı ve belediye hizmetlerine dair doğrulanmış bilgiler bulunmaktadır."
+      },
+      {
+        "q": "Hangi kaynaklar baz alınmaktadır?",
+        "a": "Sadece resmi kurumların ve belediyenin doğrulanmış güncel açıklamaları esas alınmaktadır."
+      }
+    ],
+    "media": [
+      "media/2026-12-12_0156_bulten_1.jpg",
+      "media/2026-12-12_0156_bulten_2.jpg",
+      "media/2026-12-12_0156_bulten_3.jpg"
+    ],
+    "instagram_url": ""
+  },
+  {
     "slug": "2026-12-10-beylikduzu-gundem-bulteni",
     "date": "2026-12-10",
     "category": "BÜLTEN",
