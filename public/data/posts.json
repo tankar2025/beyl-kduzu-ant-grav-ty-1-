@@ -1,5 +1,44 @@
 [
   {
+    "slug": "2026-12-12-beylikduzu-gundem-bulteni",
+    "date": "2026-12-12",
+    "category": "BÜLTEN",
+    "title": "Beylikdüzü Gündemi: Kamu, Altyapı ve Yerel Gelişmeler",
+    "direct_answer": "Beylikdüzü'nde ilçe sakinlerinin yakından takip ettiği kamu hizmetleri, altyapı çalışmaları ve belediye projeleri hakkında en güncel bilgiler Beylikdüzü Ekonomik tarafından derlendi. İlçede yürütülen kamusal faaliyetler ve resmi duyurular, bölge halkının günlük yaşamını kolaylaştırmak amacıyla düzenli olarak paylaşılmaya devam ediyor.",
+    "table": [
+      [
+        "Hizmet Türü",
+        "Kurum",
+        "Detay"
+      ],
+      [
+        "Kamu Bilgi",
+        "Beylikdüzü Kaymakamlığı",
+        "Resmi duyurular ve hizmetler"
+      ],
+      [
+        "Altyapı",
+        "İSKİ / BEDAŞ",
+        "Planlı bakım ve iyileştirme çalışmaları"
+      ],
+      [
+        "Belediye",
+        "Beylikdüzü Belediyesi",
+        "Yerel hizmetler ve sosyal projeler"
+      ]
+    ],
+    "faq": [
+      {
+        "q": "Beylikdüzü'nde güncel yerel gelişmelere nasıl ulaşabilirim?",
+        "a": "Beylikdüzü Ekonomik sosyal medya hesapları üzerinden ilçe gündemini takip edebilirsiniz."
+      }
+    ],
+    "media": [
+      "media/2026-12-12_1434_ogle.mp4"
+    ],
+    "instagram_url": ""
+  },
+  {
     "slug": "2026-12-12-beylikduzu-guncel-kamu-ve-altyapi-bulteni",
     "date": "2026-12-12",
     "category": "BÜLTEN",
