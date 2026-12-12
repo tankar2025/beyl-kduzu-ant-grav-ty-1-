@@ -165,7 +165,25 @@ def fetch_candidates(existing_titles):
     return candidates[:14]
 
 
-def resolve_visual_clip(tag, tmp_dir, idx):
+MOTION_CLIPS_DIR = os.path.join(ROOT, 'assets', 'motion_clips')
+DRAFT_ROOT = os.path.join(ROOT, 'onay_bekleyen')
+
+
+def resolve_visual_clip(tag, tmp_dir, idx, explicit=''):
+    # KURAL: Fotograflardan slayt/Ken Burns video YAPILMAZ. Yalnizca gercek hareketli (Meta AI / Veo / Flow) klip kabul edilir.
+    if explicit:
+        if not os.path.isfile(explicit):
+            raise RuntimeError(f'KLIP_YOK | {explicit}')
+        return explicit
+    pool = sorted(glob.glob(os.path.join(MOTION_CLIPS_DIR, tag, '*.mp4')))
+    if not pool:
+        raise RuntimeError(
+            f'GERCEK_HAREKETLI_KLIP_YOK | etiket={tag} | assets/motion_clips/{tag}/ bos. '
+            'Fotograftan slayt video uretimi yasak; once Meta AI/Veo ile gercek klip uretilmeli.')
+    return pool[idx % len(pool)]
+
+
+def _unused_resolve_visual_clip_legacy(tag, tmp_dir, idx):
     # Oncelik: Gercek hareketli sinematik .mp4 klip; yoksa Ken Burns
     item = VISUAL_CATALOG.get(tag) or VISUAL_CATALOG['aile_park']
     clip_path = item.get('clip', '')
@@ -267,8 +285,66 @@ Doğrulanmış adaylar: {json.dumps(candidates, ensure_ascii=False)}
     raise last_err
 
 
+# Seslendirmede yanlis okunabilecek kisaltma ve araliklari dogal konusma diline cevir
+SPOKEN_REPLACEMENTS = [
+    (r'\bBAKSM\b', 'Atatürk Kültür ve Sanat Merkezi'),
+    (r'\bTÜYAP\b', 'Tüyap'),
+    (r'\bİSKİ\b', 'İski'),
+    (r'\bBEDAŞ\b', 'Bedaş'),
+    (r'\bA101\b', 'A yüz bir'),
+    (r'\bŞOK\b', 'Şok'),
+    (r'\bBİM\b', 'Bim'),
+    (r'@beylikduzuekonomik', 'Beylikdüzü Ekonomik'),
+]
+
+
+def to_spoken_text(text):
+    out = text
+    out = re.sub(r'(\d{1,2})\s*[-–]\s*(\d{1,2})\s+(Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)',
+                 r'\1 ile \2 \3', out)
+    for pat, rep in SPOKEN_REPLACEMENTS:
+        out = re.sub(pat, rep, out)
+    return out
+
+
+def _normalize_words(text):
+    t = text.lower().replace('i̇', 'i')
+    t = re.sub(r"[^a-zçğıöşü0-9 ]+", ' ', t)
+    return [w for w in t.split() if w]
+
+
+def verify_voice(voice_mp3, expected_text, api_key):
+    # KALITE KAPISI: Uretilen sesi yaziya dok, senaryo disinda tek kelime okunmussa (talimat sizmasi vb.) REDDET
+    import difflib
+    qa_mp3 = voice_mp3 + '.qa.mp3'
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', voice_mp3, '-ar', '16000', '-ac', '1', qa_mp3], check=True)
+    b64 = base64.b64encode(open(qa_mp3, 'rb').read()).decode()
+    os.remove(qa_mp3)
+    payload = {'contents': [{'parts': [
+        {'inlineData': {'mimeType': 'audio/mp3', 'data': b64}},
+        {'text': 'Bu Türkçe ses kaydını kelimesi kelimesine, hiçbir şey eklemeden ve düzeltmeden yazıya dök. Yalnızca dökümü yaz.'},
+    ]}], 'generationConfig': {'temperature': 0}}
+    req = urllib.request.Request(
+        f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}',
+        data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'}, method='POST')
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        heard = json.loads(resp.read().decode('utf-8'))['candidates'][0]['content']['parts'][0]['text']
+    exp_w = _normalize_words(expected_text)
+    got_w = _normalize_words(heard)
+    ratio = difflib.SequenceMatcher(None, exp_w, got_w).ratio()
+    # Senaryoda olmayan fazladan kelime blogu (ornegin okunan talimat cumlesi) var mi?
+    extra = 0
+    for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, exp_w, got_w).get_opcodes():
+        if op in ('insert', 'replace'):
+            extra = max(extra, (b2 - b1) - (a2 - a1))
+    ok = ratio >= 0.85 and extra <= 3
+    print(f'VOICE_QA | ratio={ratio:.2f} | max_extra_words={extra} | ok={ok}')
+    print(f'VOICE_QA_HEARD | {heard.strip()}')
+    return ok, heard
+
+
 def synthesize_voice(full_text, voice_mp3, api_key):
-    # Sicak, enerjik, duygulu ve tempolu Turkce seslendirme (Gemini 2.5 Flash TTS + FFmpeg yayin EQ + hizli tempo)
+    # Sicak, enerjik Turkce seslendirme. TTS'e YALNIZCA okunacak senaryo gider; talimat metni ASLA gonderilmez.
     af_polish = (
         'silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.04,'
         'atempo=1.10,'
@@ -279,20 +355,15 @@ def synthesize_voice(full_text, voice_mp3, api_key):
     )
     if api_key:
         tts_url = f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}'
-        tts_prompt = (
-            'Samimi, sıcak, duygulu, gülümseyen ve enerjik bir hikâye anlatıcısı gibi Türkçe oku. '
-            'Beylikdüzü\'ndeki komşuna güzel bir haber müjdeler gibi canlı ve akıcı konuş; '
-            'asla yavaş, sıkıcı, resmi veya monoton haber spikeri gibi okuma. '
-            f'Metin: {full_text}'
-        )
+        spoken = to_spoken_text(full_text)
         tts_payload = {
-            'contents': [{'parts': [{'text': tts_prompt}]}],
+            'contents': [{'parts': [{'text': spoken}]}],
             'generationConfig': {
                 'responseModalities': ['AUDIO'],
                 'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': 'Aoede'}}},
             },
         }
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 req = urllib.request.Request(
                     tts_url,
@@ -319,10 +390,16 @@ def synthesize_voice(full_text, voice_mp3, api_key):
                 )
                 os.remove(pcm_path)
                 print(f'TTS_OK | engine=gemini_aoede_pro | bytes={len(pcm_bytes)}')
-                return
+                ok, _ = verify_voice(voice_mp3, spoken, api_key)
+                if ok:
+                    return
+                print(f'TTS_REJECTED | attempt={attempt + 1} | senaryo disi okuma tespit edildi, yeniden uretiliyor')
+                continue
             except Exception as exc:
                 print(f'TTS_GEMINI_WARN | attempt={attempt + 1} | {exc}')
                 time.sleep(4)
+    if api_key:
+        raise RuntimeError('SES KALITE KAPISI: 3 denemede de senaryoya birebir uyan ses uretilemedi; video URETILMEDI.')
     # Yedek: edge-tts
     raw_mp3 = voice_mp3 + '.raw.mp3'
     subprocess.run(
@@ -343,7 +420,9 @@ def build_kenburns_clip(image_path, out_mp4, duration=8):
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def run_bulletin(pkg, stamp, date_tr):
+def run_bulletin(pkg, stamp, date_tr, out_dir=None):
+    out_dir = out_dir or MEDIA_DIR
+    os.makedirs(out_dir, exist_ok=True)
     photos = [
         os.path.join(BASE_PHOTOS_DIR, 'bulten_kultur.jpg'),
         os.path.join(BASE_PHOTOS_DIR, 'bulten_altyapi.jpg'),
@@ -352,7 +431,7 @@ def run_bulletin(pkg, stamp, date_tr):
     media_rel = []
     for idx, card in enumerate(pkg.get('cards', [])[:3]):
         out_name = f'{stamp}_bulten_{idx + 1}.jpg'
-        out_path = os.path.join(MEDIA_DIR, out_name)
+        out_path = os.path.join(out_dir, out_name)
         spec = {
             'photo': photos[idx % len(photos)],
             'centering': [0.5, 0.33],
@@ -370,7 +449,9 @@ def run_bulletin(pkg, stamp, date_tr):
     return 'CAROUSEL', media_rel, None
 
 
-def run_video(pkg, stamp, slot, api_key=''):
+def run_video(pkg, stamp, slot, api_key='', out_dir=None):
+    out_dir = out_dir or MEDIA_DIR
+    os.makedirs(out_dir, exist_ok=True)
     tmp_dir = os.path.join(ROOT, 'tmp', stamp)
     os.makedirs(tmp_dir, exist_ok=True)
     voice_mp3 = os.path.join(tmp_dir, 'ses.mp3')
@@ -379,10 +460,11 @@ def run_video(pkg, stamp, slot, api_key=''):
 
     visual_tags = pkg.get('visual_tags') or ['aile_park', 'yasam_vadisi', 'kultur_merkezi', 'aile_ev']
     scene_labels = pkg.get('scene_labels') or []
+    explicit_clips = pkg.get('clips') or []
     scenes = []
     for idx in range(len(pkg['sentences'])):
         tag = visual_tags[idx % len(visual_tags)]
-        clip_path = resolve_visual_clip(tag, tmp_dir, idx)
+        clip_path = resolve_visual_clip(tag, tmp_dir, idx, explicit_clips[idx] if idx < len(explicit_clips) else '')
         lbl = scene_labels[idx] if idx < len(scene_labels) else ''
         scenes.append({
             'clip': clip_path,
@@ -393,7 +475,7 @@ def run_video(pkg, stamp, slot, api_key=''):
         })
 
     out_name = f'{stamp}_{slot}.mp4'
-    out_mp4 = os.path.join(MEDIA_DIR, out_name)
+    out_mp4 = os.path.join(out_dir, out_name)
     plan = {
         'out': out_mp4,
         'voice': voice_mp3,
@@ -424,7 +506,7 @@ def run_video(pkg, stamp, slot, api_key=''):
     cover_name = f'{stamp}_{slot}_kapak.jpg'
     src_cover = out_mp4.replace('.mp4', '_kapak.jpg')
     if os.path.isfile(src_cover):
-        os.replace(src_cover, os.path.join(MEDIA_DIR, cover_name))
+        os.replace(src_cover, os.path.join(out_dir, cover_name))
     return 'REELS', [f'media/{out_name}'], f'media/{cover_name}'
 
 
@@ -463,17 +545,19 @@ def main():
     stamp = tr_now.strftime('%Y-%m-%d_%H%M')
     slug = f"{date_iso}-{re.sub(r'[^a-z0-9-]+', '-', pkg['slug'].lower()).strip('-')}"
 
+    draft_dir = os.path.join(DRAFT_ROOT, stamp)
+    os.makedirs(draft_dir, exist_ok=True)
     if args.slot == 'bulten':
-        media_type, media_rel, cover_rel = run_bulletin(pkg, stamp, date_tr)
+        media_type, media_rel, cover_rel = run_bulletin(pkg, stamp, date_tr, out_dir=draft_dir)
     else:
-        media_type, media_rel, cover_rel = run_video(pkg, stamp, args.slot, api_key)
+        media_type, media_rel, cover_rel = run_video(pkg, stamp, args.slot, api_key, out_dir=draft_dir)
 
     # Her slot icin konuya uyumlu 9:16 Instagram Story Anket Karti
     story_rel = None
     try:
         poll = pkg.get('story_poll') or {}
         story_name = f'{stamp}_story.jpg'
-        story_path = os.path.join(MEDIA_DIR, story_name)
+        story_path = os.path.join(draft_dir, story_name)
         first_tag = (pkg.get('visual_tags') or ['yasam_vadisi'])[0]
         story_photo = (VISUAL_CATALOG.get(first_tag) or {}).get('photo', '')
         if not story_photo or not os.path.isfile(story_photo):
@@ -491,7 +575,9 @@ def main():
     except Exception as exc:
         print(f'STORY_WARN | {exc}')
 
-    posts.insert(0, {
+    # ONAY KILIDI: Hicbir icerik blog'a veya Instagram'a otomatik gitmez.
+    # Taslak onay_bekleyen/<stamp>/ altinda bekler; yalnizca `py -3.14 engine\onayla.py <stamp>` ile yayinlanir.
+    post_entry = {
         'slug': slug,
         'date': date_iso,
         'category': pkg['category'],
@@ -502,24 +588,24 @@ def main():
         'media': media_rel,
         'story_media': story_rel or '',
         'instagram_url': '',
-    })
-    with open(DATA_FILE, 'w', encoding='utf-8') as f:
-        json.dump(posts, f, ensure_ascii=False, indent=2)
-
-    site_builder.build()
-    report_builder.write_report()
-
-    with open(PENDING_FILE, 'w', encoding='utf-8') as pf:
+    }
+    with open(os.path.join(draft_dir, 'paket.json'), 'w', encoding='utf-8') as pf:
         json.dump({
-            'media_type': media_type,
-            'media': media_rel,
-            'cover': cover_rel,
-            'story': story_rel,
-            'caption': pkg['ig_caption'],
-            'blog_slug': slug,
-            'title': pkg['title'],
+            'approved': False,
+            'stamp': stamp,
+            'post': post_entry,
+            'publish': {
+                'media_type': media_type,
+                'media': media_rel,
+                'cover': cover_rel,
+                'story': story_rel,
+                'caption': pkg['ig_caption'],
+                'blog_slug': slug,
+                'title': pkg['title'],
+            },
+            'script': pkg.get('sentences', []),
         }, pf, ensure_ascii=False, indent=2)
-    print(f'PIPELINE_OK | type={media_type} | slug={slug}')
+    print(f'ONAY_BEKLIYOR | type={media_type} | klasor={draft_dir}')
 
 
 if __name__ == '__main__':

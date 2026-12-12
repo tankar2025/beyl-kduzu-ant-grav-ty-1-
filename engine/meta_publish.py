@@ -90,6 +90,11 @@ def main():
     with open(PENDING_FILE, encoding='utf-8') as f:
         job = json.load(f)
 
+    # ONAY KILIDI: Kullanici onayi olmadan Instagram'a hicbir sey gonderilmez
+    if job.get('approved') is not True:
+        print('META_BLOCKED: Icerik onaylanmamis. Yayin icin: py -3.14 engine\\onayla.py <stamp>')
+        return
+
     media_urls = [f"{base_url}/{m.lstrip('/')}" for m in job['media']]
     for u in media_urls:
         if not wait_for_cdn(u):
