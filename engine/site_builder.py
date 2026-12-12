@@ -142,11 +142,16 @@ def build():
 
         faq_html = ''
         if p.get('faq'):
-            faq_items = ''.join(
-                f'<h3>{html.escape(item["q"])}</h3><p>{html.escape(item["a"])}</p>'
-                for item in p['faq']
-            )
-            faq_html = f'<h2>Sıkça Sorulan Sorular</h2>{faq_items}'
+            faq_parts = []
+            for item in p['faq']:
+                if not isinstance(item, dict):
+                    continue
+                q_txt = item.get('q') or item.get('question') or ''
+                a_txt = item.get('a') or item.get('answer') or ''
+                if q_txt and a_txt:
+                    faq_parts.append(f'<h3>{html.escape(str(q_txt))}</h3><p>{html.escape(str(a_txt))}</p>')
+            if faq_parts:
+                faq_html = f'<h2>Sıkça Sorulan Sorular</h2>{"".join(faq_parts)}'
 
         vids = ''.join(
             f'<video controls playsinline preload="metadata" poster="{BASE_URL}/{html.escape(m[:-4] + "_kapak.jpg")}" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line);display:block;margin:18px 0" src="{BASE_URL}/{html.escape(m)}"></video>'

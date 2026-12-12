@@ -10,6 +10,10 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+ENGINE_DIR = os.path.dirname(os.path.abspath(__file__))
+if ENGINE_DIR not in sys.path:
+    sys.path.insert(0, ENGINE_DIR)
+import report_builder
 PENDING_FILE = os.path.join(ROOT, 'pending_publish.json')
 
 
@@ -92,6 +96,8 @@ def main():
             print(f'META_WARN: CDN erisimi zaman asimina ugradi: {u}')
             return
 
+    ig_pub_id = ''
+    ig_permalink = ''
     if job['media_type'] == 'REELS':
         params = {
             'media_type': 'REELS',
@@ -101,11 +107,14 @@ def main():
             'access_token': token,
         }
         if job.get('cover'):
-            params['cover_url'] = f"{base_url}/{job['cover'].lstrip('/')}"
+            cover_url = f"{base_url}/{job['cover'].lstrip('/')}"
+            if wait_for_cdn(cover_url, timeout_s=60):
+                params['cover_url'] = cover_url
         cid = graph_post(f'{ig_id}/media', params)['id']
         wait_container_ready(cid, token)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': cid, 'access_token': token})
-        print(f"IG_REELS_PUBLISHED | id={pub.get('id')}")
+        ig_pub_id = pub.get('id', '')
+        print(f"IG_REELS_PUBLISHED | id={ig_pub_id}")
     else:
         child_ids = []
         for u in media_urls:
@@ -126,9 +135,18 @@ def main():
         )['id']
         wait_container_ready(parent, token, timeout_s=60)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': parent, 'access_token': token})
-        print(f"IG_CAROUSEL_PUBLISHED | id={pub.get('id')}")
+        ig_pub_id = pub.get('id', '')
+        print(f"IG_CAROUSEL_PUBLISHED | id={ig_pub_id}")
+
+    if ig_pub_id:
+        try:
+            meta_info = graph_get(ig_pub_id, {'fields': 'permalink', 'access_token': token})
+            ig_permalink = meta_info.get('permalink', '')
+        except Exception:
+            pass
 
     # Instagram Story (9:16 Anket / Etkilesim karti) otomatik yayini
+    story_pub_id = ''
     if job.get('story'):
         try:
             story_url = f"{base_url}/{job['story'].lstrip('/')}"
@@ -139,9 +157,22 @@ def main():
                 )['id']
                 wait_container_ready(scid, token, timeout_s=60)
                 spub = graph_post(f'{ig_id}/media_publish', {'creation_id': scid, 'access_token': token})
-                print(f"IG_STORY_PUBLISHED | id={spub.get('id')}")
+                story_pub_id = spub.get('id', '')
+                print(f"IG_STORY_PUBLISHED | id={story_pub_id}")
         except Exception as exc:
             print(f'STORY_PUB_WARN: {exc}')
+
+    # Tiklanabilir yayin raporunu otomatik guncelle (Z:\Gemini_Gorseller + sag panel)
+    try:
+        report_builder.record_instagram_publish(
+            job.get('blog_slug', ''),
+            ig_id=ig_pub_id,
+            ig_permalink=ig_permalink,
+            story_rel=job.get('story') or '',
+            story_id=story_pub_id,
+        )
+    except Exception as exc:
+        print(f'REPORT_PUB_WARN: {exc}')
 
     # Facebook Sayfasina otomatik paylasim kullanici talimatiyla devre disi birakildi (yalnizca Instagram + GEO Blog).
 

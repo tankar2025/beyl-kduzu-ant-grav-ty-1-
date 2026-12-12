@@ -215,57 +215,57 @@ def render_story_card(spec):
 
     img = Image.open(spec['photo']).convert('RGB')
     bg = ImageOps.fit(img, (w, h), method=Image.Resampling.LANCZOS, centering=(0.5, 0.35)).convert('RGBA')
-    scrim = build_editorial_scrim(w, h, top_alpha=90, bottom_start_ratio=0.32, bottom_alpha=242)
+    scrim = build_editorial_scrim(w, h, top_alpha=65, bottom_start_ratio=0.55, bottom_alpha=235)
     canvas = Image.alpha_composite(bg, scrim)
     draw = ImageDraw.Draw(canvas)
 
-    # Ust marka rozeti (IG Story safe zone: y >= 220)
+    # Ust marka rozeti (IG Story safe zone: y >= 200)
     brand_name = spec.get('brand_name', 'BEYLİKDÜZÜ EKONOMİK')
     handle = spec.get('handle', '@beylikduzuekonomik')
-    f_brand = load_font(26, b'ExtraBold')
-    f_handle = load_font(20, b'SemiBold')
+    f_brand = load_font(25, b'ExtraBold')
+    f_handle = load_font(19, b'SemiBold')
     bw = int(max(draw.textlength(brand_name, font=f_brand) + 46, draw.textlength(handle, font=f_handle)) + 36)
-    draw.rounded_rectangle([margin_x, 220, margin_x + bw, 298], radius=18, fill=(255, 255, 255, 240))
-    draw.text((margin_x + 18, 232), brand_name, font=f_brand, fill='#0f172a')
-    draw_verified_tick(draw, int(margin_x + 18 + draw.textlength(brand_name, font=f_brand) + 18), 248, 10)
-    draw.text((margin_x + 18, 266), handle, font=f_handle, fill='#1d6fd8')
+    draw.rounded_rectangle([margin_x, 200, margin_x + bw, 276], radius=18, fill=(255, 255, 255, 232))
+    draw.text((margin_x + 18, 212), brand_name, font=f_brand, fill='#0f172a')
+    draw_verified_tick(draw, int(margin_x + 18 + draw.textlength(brand_name, font=f_brand) + 18), 228, 10)
+    draw.text((margin_x + 18, 245), handle, font=f_handle, fill='#1d4ed8')
 
-    # Etiket + Soru basligi
+    # Etiket + Soru basligi (alt 1/3 bolgede, asla yuz kapatmaz!)
     tag = spec.get('tag', 'BEYLİKDÜZÜ ANKETİ').upper()
-    tag_color = spec.get('tag_color', '#d7263d')
+    tag_color = spec.get('tag_color', '#f59e0b')
     f_tag = load_font(22, b'ExtraBold')
-    tw = int(draw.textlength(tag, font=f_tag)) + 44
-    y = 920
-    draw.rounded_rectangle([margin_x, y, margin_x + tw, y + 48], radius=12, fill=tag_color)
-    draw.text((margin_x + 22, y + 24), tag, font=f_tag, fill='#ffffff', anchor='lm')
+    tw = int(draw.textlength(tag, font=f_tag)) + 40
+    y = 1135
+    draw.rounded_rectangle([margin_x, y, margin_x + tw, y + 44], radius=12, fill=tag_color)
+    draw.text((margin_x + 20, y + 22), tag, font=f_tag, fill='#111827', anchor='lm')
 
-    f_q = load_font(54, b'Black')
-    q_lines = wrap_text(draw, spec['question'], f_q, max_w)[:3]
-    y += 74
+    f_q = load_font(48, b'Black')
+    q_lines = wrap_text(draw, spec['question'], f_q, max_w)[:2]
+    y += 64
     for ln in q_lines:
         canvas = draw_shadow_text(canvas, (margin_x, y), ln, f_q, '#ffffff')
-        y += 66
+        y += 58
 
     # A / B Anket secenek kutulari
-    y += 30
-    f_opt = load_font(32, b'ExtraBold')
+    y += 26
+    f_opt = load_font(30, b'ExtraBold')
     for idx, opt_text in enumerate([spec.get('opt_a', 'A) Evet'), spec.get('opt_b', 'B) Hayır')]):
         draw = ImageDraw.Draw(canvas)
         draw.rounded_rectangle(
-            [margin_x, y, w - margin_x, y + 96],
+            [margin_x, y, w - margin_x, y + 88],
             radius=20,
-            fill=(255, 255, 255, 235) if idx == 0 else (15, 23, 42, 220),
-            outline=(255, 255, 255, 180),
+            fill=(255, 255, 255, 240) if idx == 0 else (15, 23, 42, 224),
+            outline=(245, 158, 11, 210) if idx == 1 else (255, 255, 255, 200),
             width=2,
         )
         txt_fill = '#0f172a' if idx == 0 else '#f8fafc'
-        draw.text((margin_x + 32, y + 48), opt_text[:44], font=f_opt, fill=txt_fill, anchor='lm')
-        y += 116
+        draw.text((margin_x + 30, y + 44), opt_text[:44], font=f_opt, fill=txt_fill, anchor='lm')
+        y += 108
 
     # Alt CTA (DM / Son gonderi yorumu)
     f_cta = load_font(24, b'Bold')
     cta = spec.get('cta', 'Cevabını DM ile yaz veya son gönderiye yorum bırak →')
-    canvas = draw_shadow_text(canvas, (w // 2, h - 250), cta, f_cta, '#38bdf8', anchor='mm')
+    canvas = draw_shadow_text(canvas, (w // 2, h - 185), cta, f_cta, '#fde047', anchor='mm')
 
     out = canvas.convert('RGB')
     for target in spec['outputs']:
