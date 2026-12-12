@@ -227,7 +227,7 @@ KESİN YÖNETMENLİK KURALLARI:
    - `visual_tags[0]` aynı zamanda KAPAK fotoğrafı olacak — kapak başlığıyla %100 alakalı seç!
    - `scene_labels` her sahne için 2-3 kelimelik kısa etiket (örn: ["BİM AKTÜEL", "MUTFAK FIRSATI", "GIDA İNDİRİMİ", "BEYLİKDÜZÜ"]).
    - `cover_lines` tam 2 veya 3 kısa, vurucu satır (her satır max 16 karakter) + `cover_kicker` (max 22 karakter) + `cover_subtitle` (max 38 karakter).
-8) INSTAGRAM KEŞFET: ig_caption içinde sıcak hikâye + A/B yorum anket sorusu + Kaydet/Gönder çağrısı + max 7 temiz yerel etiket. story_poll içinde konuya özel 2 şıklı Beylikdüzü anketi.
+8) INSTAGRAM KEŞFET VE ZORUNLU ETİKETLEME: ig_caption içinde sıcak hikâye + A/B yorum anket sorusu + Kaydet/Gönder çağrısı + mutlaka `#istanbul`, `#beylikdüzü` ve tanıtılan market/mekân/AVM hashtagleri (örn. `#watsons`, `#şokmarket`, `#bim`, `#a101`, `#migros`, `#gratis`, `#marmarapark`, `#perlavista`, `#yaşamvadisi`) + resmi `@` marka/mekân anımı bulunsun. story_poll içinde konuya özel 2 şıklı Beylikdüzü anketi.
 
 MEVCUT GÖRSEL ETİKETLERİ (visual_tags yalnızca bunlardan seçilmeli):
 {visual_guide}

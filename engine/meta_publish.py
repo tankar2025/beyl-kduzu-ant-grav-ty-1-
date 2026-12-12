@@ -58,6 +58,74 @@ def wait_container_ready(container_id, token, timeout_s=120):
     raise TimeoutError('IG container isleme suresi doldu.')
 
 
+# Kesin kural: Tanitilan mekan/market/AVM icin zorunlu konum+mekan hashtagleri ve guvenli kose user_tags haritasi
+VENUE_DISCOVERY_MAP = [
+    ('watsons', '#watsons', 'watsonsturkiye'),
+    ('şok', '#şokmarket', 'sokmarketler'),
+    ('bim', '#bim', 'bimturkiye'),
+    ('a101', '#a101', 'a101iletisim'),
+    ('migros', '#migros', 'migros_tr'),
+    ('gratis', '#gratis', 'gratistr'),
+    ('rossmann', '#rossmannturkiye', 'rossmannturkiye'),
+    ('marmara park', '#marmarapark', 'marmaraparkavm'),
+    ('perlavista', '#perlavista', 'perlavistaavm'),
+    ('yaşam vadisi', '#yaşamvadisi', ''),
+    ('baksm', '#baksm', ''),
+    ('tüyap', '#tüyap', ''),
+    ('beylikdüzü belediyesi', '#beylikdüzübelediyesi', 'beylikduzubelediyesi'),
+]
+
+# Gorselin ortasini ve yuzleri kapatmayan 4 guvenli kose koordinati (0..1)
+SAFE_CORNER_COORDS = [
+    (0.12, 0.86),
+    (0.86, 0.86),
+    (0.12, 0.14),
+    (0.86, 0.14),
+]
+
+
+def ensure_discovery_caption(caption, title=''):
+    # Her yayinda #istanbul, #beylikdüzü ve tanitilan mekan/market/AVM hashtaglerini zorunlu kil
+    low = f'{title} {caption}'.lower()
+    needed = ['#istanbul', '#beylikdüzü', '#beylikduzuekonomik']
+    for kw, tag, _ in VENUE_DISCOVERY_MAP:
+        if kw in low:
+            needed.append(tag)
+    missing = [t for t in needed if t.lower() not in caption.lower()]
+    if missing:
+        sep = ' ' if caption.rstrip().endswith('#') or '#' in caption.splitlines()[-1] else '\n\n'
+        caption = caption.rstrip() + sep + ' '.join(missing)
+    return caption
+
+
+def build_corner_user_tags(job):
+    # Explicit user_tags verilmisse onu kullan; yoksa caption/title icindeki mekan/marketlerden otomatik uret
+    if job.get('user_tags'):
+        return job['user_tags']
+    low = f"{job.get('title', '')} {job.get('caption', '')}".lower()
+    handles = []
+    for kw, _, handle in VENUE_DISCOVERY_MAP:
+        if kw in low and handle and handle not in handles:
+            handles.append(handle)
+    tags = []
+    for idx, username in enumerate(handles[:len(SAFE_CORNER_COORDS)]):
+        x, y = SAFE_CORNER_COORDS[idx]
+        tags.append({'username': username, 'x': x, 'y': y})
+    return tags
+
+
+def graph_post_with_tag_fallback(path, payload):
+    # Kose user_tags desteklenmiyorsa veya hedef hesap etiketlemeye kapaliysa yayini dusurmeden temizce devam et
+    try:
+        return graph_post(path, payload)
+    except urllib.error.HTTPError as exc:
+        if 'user_tags' in payload:
+            print(f'USER_TAGS_FALLBACK | code={exc.code} | etiketlemeye kapali hesap olabilir, etiksiz devam ediliyor')
+            clean = {k: v for k, v in payload.items() if k != 'user_tags'}
+            return graph_post(path, clean)
+        raise
+
+
 def load_local_env():
     env_path = os.path.join(ROOT, '.env.local')
     if not os.path.isfile(env_path):
@@ -101,32 +169,38 @@ def main():
             print(f'META_WARN: CDN erisimi zaman asimina ugradi: {u}')
             return
 
+    caption = ensure_discovery_caption(job.get('caption', ''), job.get('title', ''))
+    corner_tags = build_corner_user_tags(job)
+
     ig_pub_id = ''
     ig_permalink = ''
     if job['media_type'] == 'REELS':
         params = {
             'media_type': 'REELS',
             'video_url': media_urls[0],
-            'caption': job['caption'],
+            'caption': caption,
             'share_to_feed': 'true',
             'access_token': token,
         }
+        if corner_tags:
+            params['user_tags'] = json.dumps(corner_tags)
         if job.get('cover'):
             cover_url = f"{base_url}/{job['cover'].lstrip('/')}"
             if wait_for_cdn(cover_url, timeout_s=60):
                 params['cover_url'] = cover_url
-        cid = graph_post(f'{ig_id}/media', params)['id']
+        cid = graph_post_with_tag_fallback(f'{ig_id}/media', params)['id']
         wait_container_ready(cid, token)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': cid, 'access_token': token})
         ig_pub_id = pub.get('id', '')
-        print(f"IG_REELS_PUBLISHED | id={ig_pub_id}")
+        print(f"IG_REELS_PUBLISHED | id={ig_pub_id} | corner_tags={len(corner_tags)}")
     else:
         child_ids = []
-        for u in media_urls:
-            c = graph_post(
-                f'{ig_id}/media',
-                {'image_url': u, 'is_carousel_item': 'true', 'access_token': token},
-            )['id']
+        for idx, u in enumerate(media_urls):
+            c_params = {'image_url': u, 'is_carousel_item': 'true', 'access_token': token}
+            # Ilk kapak slaytinda tanitilan mekan/marketleri gorselin ortasini kapatmayan kose koordinatlarina etiketle
+            if idx == 0 and corner_tags:
+                c_params['user_tags'] = json.dumps(corner_tags)
+            c = graph_post_with_tag_fallback(f'{ig_id}/media', c_params)['id']
             wait_container_ready(c, token, timeout_s=60)
             child_ids.append(c)
         parent = graph_post(
@@ -134,14 +208,14 @@ def main():
             {
                 'media_type': 'CAROUSEL',
                 'children': ','.join(child_ids),
-                'caption': job['caption'],
+                'caption': caption,
                 'access_token': token,
             },
         )['id']
         wait_container_ready(parent, token, timeout_s=60)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': parent, 'access_token': token})
         ig_pub_id = pub.get('id', '')
-        print(f"IG_CAROUSEL_PUBLISHED | id={ig_pub_id}")
+        print(f"IG_CAROUSEL_PUBLISHED | id={ig_pub_id} | corner_tags={len(corner_tags)}")
 
     if ig_pub_id:
         try:
