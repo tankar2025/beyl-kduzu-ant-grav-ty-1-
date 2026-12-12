@@ -293,20 +293,22 @@ def generate_package(spec_path):
     for fp in list(files.values()) + [txt_path]:
         shutil.copy2(fp, os.path.join(gemini_dir, os.path.basename(fp)))
 
-    # Tekrarsiz urun gecmisini kaydet
+    # Tekrarsiz urun VE tekil kapak gecmisini kaydet (ayni kapak tekrar kullanilmaz)
     hist_path = os.path.join(ROOT, 'public', 'data', 'ek_uretim_gecmis.json')
     hist = json.load(open(hist_path, encoding='utf-8')) if os.path.isfile(hist_path) else []
     hist.insert(0, {
         'stamp': stamp,
         'date': spec['date_iso'],
+        'cover_bg': os.path.basename(spec.get('bg_cover', '')),
         'products': [p['product_full'] for p in spec['products']],
     })
     os.makedirs(os.path.dirname(hist_path), exist_ok=True)
     json.dump(hist, open(hist_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 
-    # Onay paketi (approved: False — onay olmadan yayinlanmaz)
+    # Onay paketi (approved: False — onay olmadan yayinlanmaz; ai_label ve location zorunlu kayitli)
     paket = {
         'approved': False,
+        'ai_label': True,
         'stamp': stamp,
         'post': spec['post'],
         'publish': {
@@ -321,6 +323,7 @@ def generate_package(spec_path):
             'caption': spec['ig_caption'],
             'blog_slug': spec['post']['slug'],
             'title': spec['post']['title'],
+            'ai_label': True,
         },
     }
     json.dump(paket, open(os.path.join(draft_dir, 'paket.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)

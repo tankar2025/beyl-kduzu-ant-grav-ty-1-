@@ -25,10 +25,12 @@
 - Alt bölüm: Ürün adı, fiyat, kampanya tarihi, Beylikdüzü market bilgisi, kadınlara özel kullanım tüyosu ve en altta `Reklam değildir • Bilgilendirme amaçlıdır` notu.
 - Sağ alt köşe: Resmi TAN Medya logosu çok küçük boyutlu, minimal imza olarak, orijinal renk ve oranları bozulmadan yerleştirilir.
 
-## 5. Zorunlu Keşfet Etiketleme ve Köşe Tag Sistemi (Kesin Kural)
-- **Zorunlu Konum & Mekân Hashtagleri:** Her editoryal ürün/mekân paylaşımının Instagram açıklamasında mutlaka `#istanbul`, `#beylikdüzü` ve tanıtılan **mekân / market / AVM / satın alınan yer** hashtagleri (ör. `#watsons`, `#şokmarket`, `#bim`, `#a101`, `#migros`, `#gratis`, `#rossmann`, `#marmarapark`, `#perlavista`, `#yaşamvadisi`, `#baksm`) yer alır.
-- **Açıklama İçi Mekân/Marka Etiketleme (`@`):** Tanıtılan market, AVM veya kurumun resmi Instagram hesabı açıklama metninde doğal biçimde anılır.
-- **Görsel Üzeri Köşe Etiketleme (`user_tags`):** Instagram Graph API yayınında tanıtılan mekân/marka hesapları görselin merkezini ve yüzleri kesinlikle kapatmayacak **güvenli köşe koordinatlarına** (`x: 0.12 / 0.86`, `y: 0.86`) etiketlenir; bir hesap etiketlemeye kapalıysa yayın kesintiye uğramadan otomatik devam eder.
+## 5. Zorunlu Keşfet, Lokasyon, Katkıda Bulunanlar, AI Etiketi ve Tekil Kapak Kuralları (Kesin Kural)
+- **Zorunlu Yer Bildirimi (Lokasyon):** Her Instagram gönderisi ve Reels yayınında native `location_id` ile **Beylikdüzü, İstanbul** (veya tanıtılan Beylikdüzü AVM/mekânı) yer bildirimi otomatik eklenir.
+- **Zorunlu Konum & Mekân Hashtagleri:** Her editoryal ürün/mekân paylaşımının Instagram açıklamasında mutlaka `#istanbul`, `#beylikdüzü` ve tanıtılan **mekân / market / AVM / satın alınan yer** hashtagleri (`#watsons`, `#şokmarket`, `#bim`, `#a101`, `#migros`, `#gratis`, `#rossmannturkiye`, `#marmarapark`, `#perlavista`, `#yaşamvadisi`, `#baksm`) yer alır.
+- **Katkıda Bulunanlar (`collaborators`) & Köşe Etiketleme (`user_tags`):** Tanıtılan market/AVM/mekân hesapları görselin ortasını kapatmayan güvenli köşe koordinatlarına (`x: 0.12 / 0.86`, `y: 0.86 / 0.14`) `user_tags` ve destekleyen hesaplarda `collaborators` (katkıda bulunan daveti) olarak gönderilir; hesap etiket/iş birliği kısıtlıysa yayın kesilmeden otomatik güvenli geçişle tamamlanır.
+- **Aynı Kapak Fotoğrafı Yasağı:** Ardışık veya farklı yayınlarda **asla aynı kapak fotoğrafı tekrar kullanılmaz**. Kullanılan her kapak arka planı `ek_uretim_gecmis.json` içine işlenir ve bir sonraki yayında farklı bir kapak görseli zorunlu tutulur.
+- **AI Etiketi Kaydı:** Yapay zekâ destekli her görsel ve video üretiminde `ai_label: true` işareti pakete ve yayın notlarına zorunlu kaydedilir (Meta Graph API native AI anahtarını açtığında otomatik tetiklenecek şekilde yapılandırılır; API desteği açılana kadar Instagram UI düzenleme notu düşülür).
 
 ## 6. Çıktı Paketleri
 1. `9:16` dikey Instagram Hikaye duyuru görseli (`1080x1920`).

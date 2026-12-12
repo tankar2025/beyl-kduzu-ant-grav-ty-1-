@@ -55,14 +55,35 @@ def fetch_beauty_candidates():
     return items[:12]
 
 
-def load_used_products():
+def load_used_history():
     if not os.path.isfile(HIST_FILE):
-        return []
+        return [], []
     hist = json.load(open(HIST_FILE, encoding='utf-8'))
-    used = []
+    used_products = []
+    used_covers = []
     for entry in hist[:30]:
-        used.extend(entry.get('products', []))
-    return used
+        used_products.extend(entry.get('products', []))
+        if entry.get('cover_bg'):
+            used_covers.append(entry['cover_bg'])
+    return used_products, used_covers
+
+
+def pick_unique_backgrounds(used_covers):
+    # Kesin kural: Bir onceki yayindaki kapak fotografi asla tekrar kullanilmaz
+    all_bgs = sorted(
+        os.path.join(BG_DIR, fn)
+        for fn in os.listdir(BG_DIR)
+        if fn.lower().endswith(('.jpg', '.jpeg', '.png'))
+    )
+    last_cover = used_covers[0] if used_covers else ''
+    candidates = [p for p in all_bgs if os.path.basename(p) != last_cover]
+    if not candidates:
+        candidates = all_bgs
+    bg_cover = candidates[0]
+    others = [p for p in all_bgs if p != bg_cover]
+    bg_u1 = others[0] if len(others) >= 1 else bg_cover
+    bg_u2 = others[1] if len(others) >= 2 else bg_u1
+    return bg_cover, bg_u1, bg_u2
 
 
 def generate_spec_with_gemini(candidates, used_products, date_iso, date_tr, api_key):
@@ -157,11 +178,12 @@ def main():
         if not api_key:
             sys.exit('EK_URETIM_HATA: GEMINI_API_KEY tanimli degil.')
         candidates = fetch_beauty_candidates()
-        used = load_used_products()
+        used, used_covers = load_used_history()
         pkg = generate_spec_with_gemini(candidates, used, date_iso, date_tr, api_key)
+        bg_cover, bg_u1, bg_u2 = pick_unique_backgrounds(used_covers)
         p1, p2 = pkg['products'][0], pkg['products'][1]
-        p1['bg'] = os.path.join(BG_DIR, 'bg_urun1_krem.jpg')
-        p2['bg'] = os.path.join(BG_DIR, 'bg_urun2_sac.jpg')
+        p1['bg'] = bg_u1
+        p2['bg'] = bg_u2
         slug = f"{date_iso}-{re.sub(r'[^a-z0-9-]+', '-', pkg['slug'].lower()).strip('-')}"
         ig_caption = meta_publish.ensure_discovery_caption(pkg['ig_caption'], pkg['title'])
         spec = {
@@ -169,7 +191,7 @@ def main():
             'date_iso': date_iso,
             'date_tr': date_tr,
             'category': pkg.get('category', 'GÜZELLİK & BAKIM'),
-            'bg_cover': os.path.join(BG_DIR, 'bg_kapak.jpg'),
+            'bg_cover': bg_cover,
             'cover_headline': pkg['cover_headline'],
             'cover_tip': pkg['cover_tip'],
             'products': [p1, p2],

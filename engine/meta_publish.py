@@ -58,6 +58,9 @@ def wait_container_ready(container_id, token, timeout_s=120):
     raise TimeoutError('IG container isleme suresi doldu.')
 
 
+# Resmi dogrulanmis Instagram yer bildirimi kimligi (Beylikduzu • 34520 • 86,1 B gonderi)
+DEFAULT_LOCATION_ID = os.environ.get('IG_LOCATION_ID', '771188373063768')
+
 # Kesin kural: Tanitilan mekan/market/AVM icin zorunlu konum+mekan hashtagleri ve guvenli kose user_tags haritasi
 VENUE_DISCOVERY_MAP = [
     ('watsons', '#watsons', 'watsonsturkiye'),
@@ -115,15 +118,23 @@ def build_corner_user_tags(job):
 
 
 def graph_post_with_tag_fallback(path, payload):
-    # Kose user_tags desteklenmiyorsa veya hedef hesap etiketlemeye kapaliysa yayini dusurmeden temizce devam et
-    try:
-        return graph_post(path, payload)
-    except urllib.error.HTTPError as exc:
-        if 'user_tags' in payload:
-            print(f'USER_TAGS_FALLBACK | code={exc.code} | etiketlemeye kapali hesap olabilir, etiksiz devam ediliyor')
-            clean = {k: v for k, v in payload.items() if k != 'user_tags'}
-            return graph_post(path, clean)
-        raise
+    # location_id / collaborators / user_tags sirali guvenli gecis: bir alan kisitliysa yalnizca onu cikarip yayini tamamla
+    cur = dict(payload)
+    for opt_key in ('collaborators', 'user_tags', 'location_id'):
+        try:
+            return graph_post(path, cur)
+        except urllib.error.HTTPError as exc:
+            err_body = ''
+            try:
+                err_body = exc.read().decode('utf-8', errors='replace')[:220]
+            except Exception:
+                pass
+            if opt_key in cur:
+                print(f'META_OPT_FALLBACK | key={opt_key} | code={exc.code} | {err_body}')
+                cur.pop(opt_key, None)
+                continue
+            raise
+    return graph_post(path, cur)
 
 
 def load_local_env():
@@ -171,6 +182,8 @@ def main():
 
     caption = ensure_discovery_caption(job.get('caption', ''), job.get('title', ''))
     corner_tags = build_corner_user_tags(job)
+    location_id = str(job.get('location_id') or DEFAULT_LOCATION_ID).strip()
+    collaborators = job.get('collaborators') or [t['username'] for t in corner_tags[:2]]
 
     ig_pub_id = ''
     ig_permalink = ''
@@ -182,8 +195,12 @@ def main():
             'share_to_feed': 'true',
             'access_token': token,
         }
+        if location_id:
+            params['location_id'] = location_id
         if corner_tags:
             params['user_tags'] = json.dumps(corner_tags)
+        if collaborators:
+            params['collaborators'] = json.dumps(collaborators)
         if job.get('cover'):
             cover_url = f"{base_url}/{job['cover'].lstrip('/')}"
             if wait_for_cdn(cover_url, timeout_s=60):
@@ -192,7 +209,7 @@ def main():
         wait_container_ready(cid, token)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': cid, 'access_token': token})
         ig_pub_id = pub.get('id', '')
-        print(f"IG_REELS_PUBLISHED | id={ig_pub_id} | corner_tags={len(corner_tags)}")
+        print(f"IG_REELS_PUBLISHED | id={ig_pub_id} | loc={location_id} | corner_tags={len(corner_tags)}")
     else:
         child_ids = []
         for idx, u in enumerate(media_urls):
@@ -203,19 +220,21 @@ def main():
             c = graph_post_with_tag_fallback(f'{ig_id}/media', c_params)['id']
             wait_container_ready(c, token, timeout_s=60)
             child_ids.append(c)
-        parent = graph_post(
-            f'{ig_id}/media',
-            {
-                'media_type': 'CAROUSEL',
-                'children': ','.join(child_ids),
-                'caption': caption,
-                'access_token': token,
-            },
-        )['id']
+        parent_params = {
+            'media_type': 'CAROUSEL',
+            'children': ','.join(child_ids),
+            'caption': caption,
+            'access_token': token,
+        }
+        if location_id:
+            parent_params['location_id'] = location_id
+        if collaborators:
+            parent_params['collaborators'] = json.dumps(collaborators)
+        parent = graph_post_with_tag_fallback(f'{ig_id}/media', parent_params)['id']
         wait_container_ready(parent, token, timeout_s=60)
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': parent, 'access_token': token})
         ig_pub_id = pub.get('id', '')
-        print(f"IG_CAROUSEL_PUBLISHED | id={ig_pub_id} | corner_tags={len(corner_tags)}")
+        print(f"IG_CAROUSEL_PUBLISHED | id={ig_pub_id} | loc={location_id} | corner_tags={len(corner_tags)}")
 
     if ig_pub_id:
         try:
