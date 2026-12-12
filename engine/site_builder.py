@@ -108,8 +108,17 @@ def build():
         slug = p['slug']
         post_url = f'{BASE_URL}/posts/{slug}/'
         sitemap_urls.append(post_url)
-        img_src = f"{BASE_URL}/{p['media'][0]}" if p.get('media') else ''
-        img_tag = f'<img src="{html.escape(img_src)}" alt="{html.escape(p["title"])}" loading="lazy">' if img_src else ''
+        first_media = p['media'][0] if p.get('media') else ''
+        if first_media.lower().endswith('.mp4'):
+            cover_rel = first_media[:-4] + '_kapak.jpg'
+            if os.path.isfile(os.path.join(PUBLIC_DIR, cover_rel)):
+                img_tag = f'<img src="{BASE_URL}/{html.escape(cover_rel)}" alt="{html.escape(p["title"])}" loading="lazy">'
+            else:
+                img_tag = f'<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#0f172a" src="{BASE_URL}/{html.escape(first_media)}"></video>'
+        elif first_media:
+            img_tag = f'<img src="{BASE_URL}/{html.escape(first_media)}" alt="{html.escape(p["title"])}" loading="lazy">'
+        else:
+            img_tag = ''
         cards_html.append(f"""
         <article class="card">
           {img_tag}
@@ -139,12 +148,17 @@ def build():
             )
             faq_html = f'<h2>Sıkça Sorulan Sorular</h2>{faq_items}'
 
+        vids = ''.join(
+            f'<video controls playsinline preload="metadata" poster="{BASE_URL}/{html.escape(m[:-4] + "_kapak.jpg")}" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line);display:block;margin:18px 0" src="{BASE_URL}/{html.escape(m)}"></video>'
+            for m in p.get('media', [])
+            if m.lower().endswith('.mp4')
+        )
         imgs = ''.join(
             f'<img src="{BASE_URL}/{html.escape(m)}" alt="{html.escape(p["title"])}">'
             for m in p.get('media', [])
             if m.lower().endswith(('.jpg', '.jpeg', '.png'))
         )
-        gallery_html = f'<div class="gallery">{imgs}</div>' if imgs else ''
+        gallery_html = f'{vids}<div class="gallery">{imgs}</div>' if imgs else vids
         ig_link = f'<p><a href="{html.escape(p["instagram_url"])}" target="_blank" rel="noopener">Instagram Yayınını Görüntüle →</a></p>' if p.get('instagram_url') else ''
 
         article_body = f"""

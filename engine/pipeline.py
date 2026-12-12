@@ -2,12 +2,15 @@
 # TAN Medya — Beylikduzu Ekonomik 7/24 Bulut Uretim Motoru
 # Google Trends & Google News RSS -> Gemini COPE -> Video / Tam Ekran Bulten + Vercel GEO Blog
 import argparse
+import base64
 import glob
 import json
 import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -79,7 +82,8 @@ Slot: {slot}. Kurallar:
 2) ASLA "radar" kelimesini kullanma; market taramalarında yalnızca "Market Araştırmaları" de.
 3) Beylikdüzü dışına çıkma (Büyükçekmece, Esenyurt, Avcılar yok).
 4) Bülten ("bulten") üretiyorsan videolardan bağımsız 3 farklı kamu/belediye/altyapı/güvenlik haberi seç.
-5) Yalnızca geçerli tek JSON döndür:
+5) ASLA "beylikduzuekonomik.com" gibi uydurma web sitesi adı söyleme; yalnızca "@beylikduzuekonomik" veya "Beylikdüzü Ekonomik" de.
+6) Yalnızca geçerli tek JSON döndür:
 {{
   "slug": "kisa-turkce-url-slug",
   "category": "KISA KATEGORİ",
@@ -104,23 +108,80 @@ Doğrulanmış adaylar: {json.dumps(candidates, ensure_ascii=False)}
         'contents': [{'parts': [{'text': prompt}]}],
         'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.25},
     }
-    req = urllib.request.Request(
-        f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}',
-        data=json.dumps(payload).encode('utf-8'),
-        headers={'Content-Type': 'application/json'},
-        method='POST',
+    models = ['gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+    last_err = None
+    for attempt, model_name in enumerate(models):
+        req = urllib.request.Request(
+            f'https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}',
+            data=json.dumps(payload).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                data = json.loads(resp.read().decode('utf-8'))
+            raw = data['candidates'][0]['content']['parts'][0]['text']
+            return sanitize_brand_terms(json.loads(raw))
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt < len(models) - 1:
+                time.sleep(5 * (attempt + 1))
+                continue
+            raise
+    raise last_err
+
+
+def synthesize_voice(full_text, voice_mp3, api_key):
+    # Birincil: Gemini 2.5 Flash TTS (ucretsiz katman, 403 engeli yok); yedek: edge-tts
+    if api_key:
+        tts_url = f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}'
+        tts_payload = {
+            'contents': [{'parts': [{'text': f'Haber spikeri tonunda, doğal, net ve akıcı Türkçe ile oku: {full_text}'}]}],
+            'generationConfig': {
+                'responseModalities': ['AUDIO'],
+                'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': 'Kore'}}},
+            },
+        }
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(
+                    tts_url,
+                    data=json.dumps(tts_payload).encode('utf-8'),
+                    headers={'Content-Type': 'application/json'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.loads(resp.read().decode('utf-8'))
+                inline = data['candidates'][0]['content']['parts'][0]['inlineData']
+                pcm_bytes = base64.b64decode(inline['data'])
+                pcm_path = voice_mp3 + '.pcm'
+                with open(pcm_path, 'wb') as pf:
+                    pf.write(pcm_bytes)
+                subprocess.run(
+                    ['ffmpeg', '-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', pcm_path, '-c:a', 'libmp3lame', '-b:a', '192k', voice_mp3],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                os.remove(pcm_path)
+                print(f'TTS_OK | engine=gemini | bytes={len(pcm_bytes)}')
+                return
+            except Exception as exc:
+                print(f'TTS_GEMINI_WARN | attempt={attempt + 1} | {exc}')
+                time.sleep(4)
+    # Yedek: edge-tts
+    subprocess.run(
+        [sys.executable, '-m', 'edge_tts', '--voice', 'tr-TR-EmelNeural', '--rate=+7%', '--text', full_text, '--write-media', voice_mp3],
+        check=True,
     )
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        data = json.loads(resp.read().decode('utf-8'))
-    raw = data['candidates'][0]['content']['parts'][0]['text']
-    return sanitize_brand_terms(json.loads(raw))
+    print('TTS_OK | engine=edge_tts')
 
 
 def build_kenburns_clip(image_path, out_mp4, duration=12):
     cmd = [
         'ffmpeg', '-y', '-loop', '1', '-i', image_path,
-        '-vf', "scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,zoompan=z='min(zoom+0.0005,1.12)':d=360:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p",
-        '-t', str(duration), '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-an', out_mp4,
+        '-vf', "scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0005,1.12)':d=360:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p",
+        '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', out_mp4,
     ]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -152,15 +213,12 @@ def run_bulletin(pkg, stamp, date_tr):
     return 'CAROUSEL', media_rel, None
 
 
-def run_video(pkg, stamp, slot):
+def run_video(pkg, stamp, slot, api_key=''):
     tmp_dir = os.path.join(ROOT, 'tmp', stamp)
     os.makedirs(tmp_dir, exist_ok=True)
     voice_mp3 = os.path.join(tmp_dir, 'ses.mp3')
     full_text = ' '.join(pkg['sentences'])
-    subprocess.run(
-        [sys.executable, '-m', 'edge_tts', '--voice', 'tr-TR-EmelNeural', '--rate=+7%', '--text', full_text, '--write-media', voice_mp3],
-        check=True,
-    )
+    synthesize_voice(full_text, voice_mp3, api_key)
 
     pool = sorted(glob.glob(os.path.join(BASE_PHOTOS_DIR, '2026-*.jpg')))
     if len(pool) < 4:
@@ -244,7 +302,7 @@ def main():
     if args.slot == 'bulten':
         media_type, media_rel, cover_rel = run_bulletin(pkg, stamp, date_tr)
     else:
-        media_type, media_rel, cover_rel = run_video(pkg, stamp, args.slot)
+        media_type, media_rel, cover_rel = run_video(pkg, stamp, args.slot, api_key)
 
     posts.insert(0, {
         'slug': slug,

@@ -54,7 +54,22 @@ def wait_container_ready(container_id, token, timeout_s=120):
     raise TimeoutError('IG container isleme suresi doldu.')
 
 
+def load_local_env():
+    env_path = os.path.join(ROOT, '.env.local')
+    if not os.path.isfile(env_path):
+        return
+    with open(env_path, encoding='utf-8') as ef:
+        for line in ef:
+            s = line.strip()
+            if s and not s.startswith('#') and '=' in s:
+                k, v = s.split('=', 1)
+                k, v = k.strip(), v.strip()
+                if k and v and not os.environ.get(k):
+                    os.environ[k] = v
+
+
 def main():
+    load_local_env()
     if not os.path.isfile(PENDING_FILE):
         print('META_SKIPPED: Yayinlanacak yeni icerik yok.')
         return
@@ -116,7 +131,7 @@ def main():
     # Facebook Sayfasina otomatik link + ozet paylasimi
     if fb_page_id:
         try:
-            blog_url = f"{base_url}/posts/{job['blog_slug']}/"
+            blog_url = f"{base_url}/posts/{job['blog_slug']}"
             fb_res = graph_post(
                 f'{fb_page_id}/feed',
                 {'message': job['title'], 'link': blog_url, 'access_token': token},
@@ -124,6 +139,12 @@ def main():
             print(f"FB_PAGE_PUBLISHED | id={fb_res.get('id')}")
         except urllib.error.URLError as exc:
             print(f'FB_WARN: {exc}')
+
+    # Yayin tamamlandiktan sonra cift paylasimi onlemek icin kuyruk dosyasini temizle
+    try:
+        os.remove(PENDING_FILE)
+    except OSError:
+        pass
 
 
 if __name__ == '__main__':
