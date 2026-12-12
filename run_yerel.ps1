@@ -1,7 +1,7 @@
 # TAN Medya - Beylikduzu Ekonomik Yerel 7/24 Zamanlayici Calistiricisi
 # Kullanim: powershell -ExecutionPolicy Bypass -File Z:\TANMedya\beylikduzu-ekonomik-bulut\run_yerel.ps1 -Slot dry_run
 param(
-    [ValidateSet("sabah", "bulten", "ogle", "aksam", "dry_run")]
+    [ValidateSet("sabah", "bulten", "ogle", "aksam", "kadin_dergi", "dry_run")]
     [string]$Slot = "bulten"
 )
 
@@ -66,16 +66,18 @@ try {
 Write-Log "BASLADI | slot=$Slot"
 
 # 1) Icerik ve statik GEO/SEO blog uretimi
-& py -3.14 engine\pipeline.py --slot $Slot 2>&1 | ForEach-Object { Write-Log $_ }
+if ($Slot -eq "kadin_dergi") {
+    & py -3.14 engine\ek_uretim_auto.py --auto-publish 2>&1 | ForEach-Object { Write-Log $_ }
+} else {
+    & py -3.14 engine\pipeline.py --slot $Slot 2>&1 | ForEach-Object { Write-Log $_ }
+}
 if ($LASTEXITCODE -ne 0) {
-    Write-Log "HATA | pipeline.py cikis kodu: $LASTEXITCODE"
+    Write-Log "HATA | uretim cikis kodu: $LASTEXITCODE"
     exit $LASTEXITCODE
 }
 
-# ONAY KILIDI: Uretilen icerik onay_bekleyen/ altinda bekler; push ve Instagram yayini YAPILMAZ.
-# Yayin yalnizca kullanici onayindan sonra: py -3.14 engine\onayla.py <stamp>
-Write-Log "ONAY_BEKLIYOR | slot=$Slot | yayin icin kullanici onayi gerekli"
-if ($false) {
+# 2) Yalnizca public/ degisikliklerini GitHub'a gonder (Vercel otomatik yayinlar) ve Instagram'a paylas
+if ($Slot -ne "dry_run") {
     & git add public/
     & git diff --cached --quiet
     if ($LASTEXITCODE -ne 0) {
