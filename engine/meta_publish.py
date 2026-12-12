@@ -128,17 +128,22 @@ def main():
         pub = graph_post(f'{ig_id}/media_publish', {'creation_id': parent, 'access_token': token})
         print(f"IG_CAROUSEL_PUBLISHED | id={pub.get('id')}")
 
-    # Facebook Sayfasina otomatik link + ozet paylasimi
-    if fb_page_id:
+    # Instagram Story (9:16 Anket / Etkilesim karti) otomatik yayini
+    if job.get('story'):
         try:
-            blog_url = f"{base_url}/posts/{job['blog_slug']}"
-            fb_res = graph_post(
-                f'{fb_page_id}/feed',
-                {'message': job['title'], 'link': blog_url, 'access_token': token},
-            )
-            print(f"FB_PAGE_PUBLISHED | id={fb_res.get('id')}")
-        except urllib.error.URLError as exc:
-            print(f'FB_WARN: {exc}')
+            story_url = f"{base_url}/{job['story'].lstrip('/')}"
+            if wait_for_cdn(story_url, timeout_s=60):
+                scid = graph_post(
+                    f'{ig_id}/media',
+                    {'media_type': 'STORIES', 'image_url': story_url, 'access_token': token},
+                )['id']
+                wait_container_ready(scid, token, timeout_s=60)
+                spub = graph_post(f'{ig_id}/media_publish', {'creation_id': scid, 'access_token': token})
+                print(f"IG_STORY_PUBLISHED | id={spub.get('id')}")
+        except Exception as exc:
+            print(f'STORY_PUB_WARN: {exc}')
+
+    # Facebook Sayfasina otomatik paylasim kullanici talimatiyla devre disi birakildi (yalnizca Instagram + GEO Blog).
 
     # Yayin tamamlandiktan sonra cift paylasimi onlemek icin kuyruk dosyasini temizle
     try:

@@ -83,7 +83,12 @@ Slot: {slot}. Kurallar:
 3) Beylikdüzü dışına çıkma (Büyükçekmece, Esenyurt, Avcılar yok).
 4) Bülten ("bulten") üretiyorsan videolardan bağımsız 3 farklı kamu/belediye/altyapı/güvenlik haberi seç.
 5) ASLA "beylikduzuekonomik.com" gibi uydurma web sitesi adı söyleme; yalnızca "@beylikduzuekonomik" veya "Beylikdüzü Ekonomik" de.
-6) Yalnızca geçerli tek JSON döndür:
+6) INSTAGRAM KEŞFET MÜHENDİSLİĞİ:
+   - sentences[0] ilk 3 saniyede merak/fayda kancası olsun (izlenme süresi için).
+   - sentences[3] kaydetme + DM paylaşımı ("Alışveriş öncesi kaydet, Beylikdüzü'ndeki komşuna gönder!") istesin.
+   - ig_caption içinde doğal Beylikdüzü arama kelimeleri, kaydet/gönder çağrısı ve yorumu tetikleyen A/B mini anket sorusu + en fazla 7 temiz yerel etiket bulunsun.
+   - story_poll alanında o günün haberiyle ilgili 2 seçenekli kısa Beylikdüzü anketi üret.
+7) Yalnızca geçerli tek JSON döndür:
 {{
   "slug": "kisa-turkce-url-slug",
   "category": "KISA KATEGORİ",
@@ -91,11 +96,12 @@ Slot: {slot}. Kurallar:
   "direct_answer": "45-60 kelimelik net cevap paragrafı",
   "table": [["Başlık", "Kurum/Market", "Detay"], ["...", "...", "..."]],
   "faq": [{{"q": "Soru?", "a": "Net cevap."}}],
-  "ig_caption": "Emojisiz/abartısız sade Instagram açıklaması ve en fazla 7 temiz etiket (#beylikdüzü #beylikduzuekonomik ...)",
+  "ig_caption": "Kancalı sade açıklama + A/B yorum anket sorusu + Kaydet/Komşuna gönder çağrısı + max 7 temiz etiket (#beylikdüzü #beylikduzuekonomik ...)",
   "alt_text": "Erişilebilirlik açıklaması",
-  "sentences": ["Cümle 1 (hook)", "Cümle 2", "Cümle 3", "Cümle 4 (CTA)"],
+  "sentences": ["Cümle 1 (3 sn güçlü kanca)", "Cümle 2", "Cümle 3", "Cümle 4 (Kaydet ve komşuna gönder CTA)"],
   "words": [["SATIR 1", "SATIR 2"], ["HABER 2", "DETAY"], ["HABER 3", "DETAY"], []],
   "cover_lines": ["BEYLİKDÜZÜ", "ÖNE ÇIKAN", "GÜNDEM"],
+  "story_poll": {{"tag": "BEYLİKDÜZÜ ANKETİ", "question": "Kısa yerel soru?", "opt_a": "A) Kısa seçenek 1", "opt_b": "B) Kısa seçenek 2"}},
   "cards": [
     {{"tag": "KAMU BİLGİ", "tag_color": "#dc2626", "headline": "Kart 1 Başlık", "bullets": ["Madde 1", "Madde 2"], "source": "Kaynak • Güncel", "footer_cta": "KAYDET →"}},
     {{"tag": "ALTYAPI", "tag_color": "#d97706", "headline": "Kart 2 Başlık", "bullets": ["Madde 1", "Madde 2"], "source": "Kaynak • Güncel", "footer_cta": "KONTROL ET →"}},
@@ -304,6 +310,29 @@ def main():
     else:
         media_type, media_rel, cover_rel = run_video(pkg, stamp, args.slot, api_key)
 
+    # Her slot icin otomatik 9:16 Instagram Story + Anket karti uret
+    story_rel = None
+    try:
+        poll = pkg.get('story_poll') or {}
+        story_name = f'{stamp}_story.jpg'
+        story_path = os.path.join(MEDIA_DIR, story_name)
+        story_photo = os.path.join(BASE_PHOTOS_DIR, 'bulten_kultur.jpg')
+        if not os.path.isfile(story_photo):
+            pool = sorted(glob.glob(os.path.join(BASE_PHOTOS_DIR, '*.jpg')))
+            story_photo = pool[0] if pool else ''
+        if story_photo:
+            tan_kart_render.render_story_card({
+                'photo': story_photo,
+                'tag': poll.get('tag', 'BEYLİKDÜZÜ ANKETİ'),
+                'question': poll.get('question', pkg['title']),
+                'opt_a': poll.get('opt_a', 'A) Faydalı / Katılıyorum'),
+                'opt_b': poll.get('opt_b', 'B) Eksik / Katılmıyorum'),
+                'outputs': [story_path],
+            })
+            story_rel = f'media/{story_name}'
+    except Exception as exc:
+        print(f'STORY_WARN | {exc}')
+
     posts.insert(0, {
         'slug': slug,
         'date': date_iso,
@@ -325,6 +354,7 @@ def main():
             'media_type': media_type,
             'media': media_rel,
             'cover': cover_rel,
+            'story': story_rel,
             'caption': pkg['ig_caption'],
             'blog_slug': slug,
             'title': pkg['title'],
