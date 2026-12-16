@@ -4,7 +4,7 @@
     "date": "2026-12-17",
     "category": "7 MARKET ARAŞTIRMASI",
     "title": "Beylikdüzü 17 Aralık Market Araştırması: BİM, A101, ŞOK, Migros ve Yerel Market Fırsatları",
-    "direct_answer": "Beylikdüzü'nde 17 Aralık haftası marketlerin en çok aranan indirimlerini tek listede topladık! BİM markette Trekking Bot, A101 markette ise Hermes Çanta dikkat çekiyor. ŞOK MARKET'te ürünler 50 TL'den başlarken, MİGROS ve CARREFOURSA fırsatları sürüyor.",
+    "direct_answer": "Beylikdüzü'nde 17 Aralık haftası marketlerin en çok aranan indirimlerini tek listede topladık! BİM mağazalarında Trekking Bot ve A101'de Hermes Çanta katalogda yerini aldı. ŞOK MARKET'te 50 TL'den başlayan fiyatlar ve MİGROS'ta güncel Migroskop ürünü sizleri bekliyor.",
     "table": [
       [
         "Market",
@@ -29,12 +29,12 @@
       [
         "MİGROS",
         "Migroskop Ürünü",
-        "Aktüel Katalog"
+        "İndirimde"
       ],
       [
         "CARREFOURSA",
         "İndirimli Ürün",
-        "Aktüel Katalog"
+        "İndirimde"
       ],
       [
         "BİÇEN MARKET",
@@ -45,16 +45,14 @@
     "faq": [
       {
         "q": "Beylikdüzü 17 Aralık haftası hangi marketlerde indirim var?",
-        "a": "BİM, A101, ŞOK MARKET, MİGROS, CARREFOURSA ve BİÇEN MARKET şubelerinde güncel aktüel ürün katalogları ve özel indirimler yer almaktadır."
+        "a": "BİM, A101, ŞOK MARKET, MİGROS, CARREFOURSA ve BİÇEN MARKET'in güncel katalog ürünleri ile indirimli fırsatları bu hafta raflardaki yerini aldı."
       }
     ],
     "media": [
-      "media/2026-12-17_0148_7market_v4_reels.mp4"
+      "media/2026-12-17_0207_7market_v4_reels.mp4"
     ],
-    "story_media": "media/2026-12-17_0148_7market_v4_story.jpg",
-    "instagram_url": "https://www.instagram.com/reel/DhBv1nLiOF_/",
-    "instagram_id": "18119070908047575",
-    "story_id": "18441784516196994"
+    "story_media": "media/2026-12-17_0207_7market_v4_story.jpg",
+    "instagram_url": ""
   },
   {
     "slug": "2026-12-14-beylikduzu-migros-tarim-kredi-14-aralik-sepet-kurtaran-fiyatlar",
